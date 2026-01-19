@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIT Bus Route Map</title>
+
+    <!-- Mapbox GL -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css">
+
+    <!-- Geocoder -->
+    <script
+        src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.2/mapbox-gl-geocoder.min.js"></script>
+    <link rel="stylesheet"
+        href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-geocoder/v5.0.2/mapbox-gl-geocoder.css">
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- Firebase Connection Status -->
+    <div id="connection-status" class="connection-status disconnected">
+        <span class="status-dot"></span>
+        <span class="status-text">Connecting...</span>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Loading bus routes...</div>
+    </div>
+
+    <!-- Panel Toggle Button -->
+    <button id="panel-show-btn" class="panel-toggle-btn hidden">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6" />
+        </svg>
+    </button>
+
+    <!-- Left Panel -->
+    <div id="panel" class="panel">
+        <!-- Panel Header -->
+        <div class="panel-header">
+            <span class="panel-title">🚌 CIT Bus Routes</span>
+            <button id="panel-hide-btn" class="panel-close-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Scrollable Content Wrapper -->
+        <div class="panel-content">
+            <!-- Bus Search Section -->
+            <div class="bus-search-section">
+                <input type="text" id="bus-search" class="bus-search-input"
+                    placeholder="🔍 Search bus number or area...">
+                <div id="bus-results" class="bus-results"></div>
+            </div>
+
+            <!-- Selected Bus Info -->
+            <div id="bus-info" class="bus-info hidden">
+                <div class="bus-info-header">
+                    <span id="bus-route-name" class="bus-route-name"></span>
+                    <span id="bus-route-no" class="bus-route-no"></span>
+                </div>
+                <div class="bus-info-details">
+                    <div class="info-row">
+                        <span class="info-label">Vehicle:</span>
+                        <span id="bus-vehicle-no" class="info-value"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Driver:</span>
+                        <span id="bus-driver" class="info-value"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Phone:</span>
+                        <a id="bus-phone" class="info-value phone-link" href="#"></a>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Type:</span>
+                        <span id="bus-type" class="info-value"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Seats:</span>
+                        <span id="bus-seats" class="info-value"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Section -->
+            <div id="route-section" class="route-section">
+                <div class="route-header">
+                    <span class="route-header-title">📍 Route Details</span>
+                </div>
+
+                <div class="route-points">
+                    <div class="route-point">
+                        <div class="marker marker-a">A</div>
+                        <div id="point-a-text" class="route-point-text">Select a bus route...</div>
+                    </div>
+                    <div class="route-connector"></div>
+                    <div class="route-point">
+                        <div class="marker marker-b">B</div>
+                        <div class="route-point-text">Chennai Institute of Technology</div>
+                    </div>
+                </div>
+
+                <div class="mode-buttons">
+                    <button class="mode-btn active" data-mode="driving-traffic">Traffic</button>
+                    <button class="mode-btn" data-mode="driving">Driving</button>
+                    <button class="mode-btn" data-mode="walking">Walking</button>
+                </div>
+            </div>
+
+            <!-- Route Summary -->
+            <div id="route-summary" class="route-summary hidden">
+                <div class="route-stats">
+                    <div class="stat-item">
+                        <span class="stat-icon">📏</span>
+                        <span id="route-distance" class="stat-value"></span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-icon">⏱️</span>
+                        <span id="route-duration" class="stat-value"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Directions Toggle -->
+            <div id="directions-toggle" class="directions-toggle hidden">
+                <span class="toggle-text">📋 Turn-by-Turn Directions</span>
+                <button id="toggle-btn" class="toggle-btn">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <path d="M9 18l6-6-6-6" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Directions Panel -->
+            <div id="directions-panel" class="directions-panel collapsed">
+                <div id="directions-list" class="directions-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Scripts -->
+    <!-- Local bus routes data (fallback) -->
+    <script src="busRoutes.js"></script>
+
+    <!-- Firebase Configuration & Services -->
+    <script src="firebase-config.js"></script>
+    <script src="firestore-service.js"></script>
+    <script src="realtime-service.js"></script>
+
+    <!-- Main Application -->
+    <script src="app.js"></script>
+</body>
+
+</html>
